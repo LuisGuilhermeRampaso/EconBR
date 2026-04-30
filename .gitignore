@@ -1,0 +1,9 @@
+.env
+data/
+__pycache__/
+*.pyc
+.dbt/
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+.streamlit/secrets.toml

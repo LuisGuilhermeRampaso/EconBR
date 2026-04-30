@@ -1,0 +1,10 @@
+economia_brasil:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "md:economia_brasil"
+      extensions:
+        - httpfs
+      settings:
+        motherduck_token: "{{ env_var('MOTHERDUCK_TOKEN') }}"

@@ -1,0 +1,18 @@
+name: economia_brasil
+version: "1.0.0"
+config-version: 2
+
+profile: economia_brasil
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  economia_brasil:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
