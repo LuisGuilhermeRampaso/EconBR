@@ -56,7 +56,7 @@ section[data-testid="stSidebar"] * { background: transparent !important; }
     font-weight: 500 !important;
     letter-spacing: 0.14em !important;
     text-transform: uppercase !important;
-    color: #555 !important;
+    color: #aaa !important;
     padding: 10px 22px !important;
     border-left: 2px solid transparent !important;
     margin: 0 !important;
@@ -77,7 +77,7 @@ section[data-testid="stSidebar"] * { background: transparent !important; }
 [data-testid="stWidgetLabel"] { display: none !important; }
 
 .stSlider { padding: 0 !important; }
-.stSlider span { font-size: 10px !important; color: #555 !important; }
+.stSlider span { font-size: 10px !important; color: #aaa !important; }
 
 /* ── Header bar ── */
 .term-header {
