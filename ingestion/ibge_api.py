@@ -9,9 +9,16 @@ DESEMPREGO_URL = (
     "?localidades=N1[all]"
 )
 
+# Símbolos que o IBGE usa no lugar de um valor ausente
+SEM_VALOR = ("..", "...", "-", "X", "")
+
 
 def fetch_desemprego() -> pd.DataFrame:
-    """Busca taxa de desemprego trimestral da PNAD Contínua (IBGE SIDRA)."""
+    """Busca a taxa de desemprego da PNAD Contínua (IBGE SIDRA).
+
+    A tabela 6381 é mensal: cada período ("202410") é um trimestre móvel,
+    identificado pelo mês em que termina (agosto a outubro de 2024).
+    """
     print("  Buscando IBGE: Taxa de desemprego (PNAD Contínua)...")
     response = requests.get(DESEMPREGO_URL, timeout=30)
     response.raise_for_status()
@@ -25,27 +32,18 @@ def fetch_desemprego() -> pd.DataFrame:
             if not serie:
                 continue
             for periodo, valor in serie[0].get("serie", {}).items():
-                # Período no formato "2024T1" → data do início do trimestre
-                try:
-                    ano = int(periodo[:4])
-                    trimestre = int(periodo[5])
-                    mes = (trimestre - 1) * 3 + 1
-                    data_ref = pd.Timestamp(year=ano, month=mes, day=1)
-                    val = float(valor) if valor not in ("...", "-", "") else None
-                    registros.append({
-                        "data": data_ref,
-                        "trimestre": periodo,
-                        "valor": val,
-                    })
-                except (ValueError, IndexError):
-                    continue
+                # Um formato inesperado interrompe a carga, em vez de gravar dados errados.
+                registros.append({
+                    "data": pd.to_datetime(periodo, format="%Y%m"),
+                    "periodo": periodo,
+                    "valor": float(valor) if valor not in SEM_VALOR else None,
+                })
 
     df = (
         pd.DataFrame(registros)
         .dropna(subset=["valor"])
-        .drop_duplicates(subset=["trimestre"])
         .sort_values("data")
         .reset_index(drop=True)
     )
-    print(f"    {len(df)} trimestres encontrados.")
+    print(f"    {len(df)} períodos encontrados.")
     return df

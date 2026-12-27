@@ -49,7 +49,7 @@ IBGE API (Desemprego PNAD)
 | IPCA | BCB SGS (série 433) | Mensal |
 | Câmbio USD/BRL | BCB SGS (série 1) | Diária |
 | CDI | BCB SGS (série 12) | Diária |
-| Desemprego (PNAD) | IBGE SIDRA (tabela 6381) | Trimestral |
+| Desemprego (PNAD) | IBGE SIDRA (tabela 6381) | Mensal (trimestre móvel) |
 
 ## Como Rodar Localmente
 
@@ -84,6 +84,15 @@ python run_pipeline.py
 ```bash
 streamlit run dashboard/app.py
 ```
+
+## Testes
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Usam uma resposta real do IBGE salva em `tests/fixtures/` e um DuckDB em memória, sem internet nem token.
 
 ## Deploy no Streamlit Cloud (gratuito)
 

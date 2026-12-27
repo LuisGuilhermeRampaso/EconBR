@@ -611,11 +611,11 @@ elif pagina == "INDICADORES":
     sec(
         "DESEMPREGO — PNAD CONTÍNUA",
         """<p>A <strong>taxa de desocupação</strong> é o percentual de pessoas na força de trabalho
-        que não possuem emprego e buscaram ativamente nas últimas 4 semanas. Calculada trimestralmente
-        pelo IBGE a partir de ~211 mil domicílios em todo o território nacional.</p>
-        <p>O indicador atingiu <strong>pico de 14,7%</strong> no 2º trimestre de 2020 (pandemia)
-        e recuou para mínimos históricos abaixo de 7% em 2023–2024.</p>""",
-        "IBGE SIDRA · Tabela 6381 · Variável 4099 · Periodicidade: trimestral"
+        que não possuem emprego e buscaram ativamente nas últimas 4 semanas. Divulgada todo mês
+        pelo IBGE, em trimestres móveis, a partir de ~211 mil domicílios em todo o território nacional.</p>
+        <p>O indicador atingiu <strong>pico de 14,9%</strong> nos trimestres encerrados em setembro de 2020
+        e março de 2021 (pandemia) e voltou a ficar abaixo de 7% em junho de 2024.</p>""",
+        "IBGE SIDRA · Tabela 6381 · Variável 4099 · Periodicidade: mensal (trimestre móvel)"
     )
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -695,7 +695,7 @@ round(
             <tr><td>IPCA</td><td>BCB SGS</td><td>433</td><td>Mensal</td></tr>
             <tr><td>USD / BRL</td><td>BCB SGS</td><td>1</td><td>Diária</td></tr>
             <tr><td>CDI</td><td>BCB SGS</td><td>12</td><td>Diária</td></tr>
-            <tr><td>Desemprego</td><td>IBGE SIDRA</td><td>6381</td><td>Trimestral</td></tr>
+            <tr><td>Desemprego</td><td>IBGE SIDRA</td><td>6381</td><td>Mensal</td></tr>
         </table>
         <p>Todos os dados são públicos e não requerem autenticação nas APIs de origem.</p>
     </div>""", unsafe_allow_html=True)

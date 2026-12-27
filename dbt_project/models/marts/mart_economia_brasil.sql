@@ -1,7 +1,7 @@
 /*
   Modelo analítico mensal unificando todos os indicadores econômicos.
   SELIC e Câmbio são diários — pegamos o último valor do mês.
-  IPCA é mensal. Desemprego é trimestral — forward-fill para os meses do trimestre.
+  IPCA é mensal. Desemprego também é mensal: a taxa do trimestre móvel que termina no mês.
 */
 
 with selic_mensal as (
