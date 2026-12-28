@@ -1,143 +1,86 @@
-# 🇧🇷 Brazilian Economy Data Pipeline
+# EconBR
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
-![dbt](https://img.shields.io/badge/dbt-1.9-orange?logo=dbt&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-MotherDuck-yellow?logo=duckdb&logoColor=black)
-![Streamlit](https://img.shields.io/badge/Streamlit-Cloud-red?logo=streamlit&logoColor=white)
+A data pipeline and dashboard for the Brazilian economy. It collects ten years of public data on interest rates, inflation, the dollar and unemployment, joins everything by month, and shows it in an interactive dashboard. The dashboard is in Portuguese.
 
-Pipeline de dados **end-to-end** que coleta indicadores econômicos brasileiros via APIs públicas, transforma com **dbt** e exibe em dashboard interativo no **Streamlit Cloud**.
+![Dashboard with the current indicators and their history](docs/dashboard.png)
 
-> 🔗 **[Ver dashboard ao vivo →](https://seu-app.streamlit.app)** *(substitua após o deploy)*
-
----
-
-## Arquitetura
+## How it works
 
 ```
-BCB API (SELIC, IPCA, Câmbio, CDI)
-         │
-IBGE API (Desemprego PNAD)
-         │
-         ▼
-   Python Ingest          ← requests + pandas
-         │
-         ▼
-  MotherDuck Cloud        ← DuckDB na nuvem (schema: raw)
-         │
-         ▼
-    dbt transform         ← staging views + mart table
-         │
-         ▼
- Streamlit Cloud          ← dashboard interativo (link público)
+Central Bank (BCB) and IBGE APIs
+        │   Python, requests, pandas
+        ▼
+Raw tables in MotherDuck (DuckDB in the cloud)
+        │   dbt
+        ▼
+Staging views  →  one monthly table with all indicators
+        │
+        ▼
+Streamlit and Plotly dashboard
 ```
 
-## Stack
+| Indicator | Source | Frequency |
+|---|---|---|
+| Selic, daily rate | BCB, series 11 | Daily |
+| Selic, target rate | BCB, series 432 | Daily |
+| Inflation (IPCA) | BCB, series 433 | Monthly |
+| US dollar in reais | BCB, series 1 | Daily |
+| CDI | BCB, series 12 | Daily |
+| Unemployment (PNAD) | IBGE, table 6381 | Monthly, three-month average |
 
-| Camada | Ferramenta | Função |
-|--------|-----------|--------|
-| Extração | Python + requests | Fetch das APIs públicas |
-| Armazenamento | MotherDuck (DuckDB Cloud) | Data warehouse gratuito |
-| Transformação | dbt Core + dbt-duckdb | Modelagem e limpeza dos dados |
-| Visualização | Streamlit + Plotly | Dashboard interativo |
-| CI/CD | GitHub + Streamlit Cloud | Deploy automático |
+## Run it locally
 
-## Indicadores Monitorados
-
-| Indicador | Fonte | Frequência |
-|-----------|-------|-----------|
-| Taxa SELIC | BCB SGS (série 11) | Diária |
-| IPCA | BCB SGS (série 433) | Mensal |
-| Câmbio USD/BRL | BCB SGS (série 1) | Diária |
-| CDI | BCB SGS (série 12) | Diária |
-| Desemprego (PNAD) | IBGE SIDRA (tabela 6381) | Mensal (trimestre móvel) |
-
-## Como Rodar Localmente
-
-### Pré-requisitos
-
-- Python 3.11+
-- Conta gratuita no [motherduck.com](https://motherduck.com) (obter token em Settings → Access tokens)
-
-### 1. Clonar e instalar dependências
+Requires Python 3.11 or newer and a free [MotherDuck](https://motherduck.com) account.
 
 ```bash
-git clone https://github.com/seu-usuario/economia-brasil-pipeline.git
-cd economia-brasil-pipeline
+git clone https://github.com/LuisGuilhermeRampaso/EconBR.git
+cd EconBR
 pip install -r requirements.txt
-```
-
-### 2. Configurar token do MotherDuck
-
-```bash
 cp .env.example .env
-# Edite .env e cole seu MOTHERDUCK_TOKEN
 ```
 
-### 3. Executar o pipeline (ingestão + dbt)
+Paste your MotherDuck access token in `.env`, then run the pipeline and open the dashboard:
 
 ```bash
 python run_pipeline.py
-```
-
-### 4. Abrir o dashboard
-
-```bash
 streamlit run dashboard/app.py
 ```
 
-## Testes
+## Technical decisions
+
+- **Raw data first.** The API data is saved in raw tables, and dbt does the cleaning and the joins. A rule can change without downloading everything again.
+- **One row per month.** The sources have different frequencies. Daily series use the last value of the month, and the dollar also has a monthly average.
+- **12-month inflation is compounded.** Monthly rates are multiplied, not added, using a SQL window function.
+- **Unemployment is a moving average.** IBGE publishes a new number every month, and each one covers three months. The code `202610` means the three months that end in October, not a quarter. An earlier version read it as a quarter and lost half of the data, so now there is a test for it.
+
+## Tests
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
 ```
 
-Usam uma resposta real do IBGE salva em `tests/fixtures/` e um DuckDB em memória, sem internet nem token.
+The tests use a real IBGE response saved in `tests/fixtures/` and a DuckDB database in memory, so they need no internet or token. GitHub Actions runs them on every pull request.
 
-## Deploy no Streamlit Cloud (gratuito)
+## Known limits
 
-1. Faça push do projeto para o GitHub (sem o `.env`)
-2. Acesse [share.streamlit.io](https://share.streamlit.io) e conecte o repositório
-3. Em **Settings → Secrets**, adicione:
-   ```toml
-   MOTHERDUCK_TOKEN = "seu_token_aqui"
-   ```
-4. Main file: `dashboard/app.py`
-5. Clique em **Deploy** — o link público ficará disponível em minutos
+- The pipeline runs by hand. It has no schedule yet.
+- The 12-month inflation of the first 11 months in the table covers less than 12 months.
+- Unemployment is published later than the other indicators, so the last month can be empty.
 
-## Estrutura do Projeto
+## Project structure
 
 ```
-economia-brasil-pipeline/
-├── ingestion/
-│   ├── bcb_api.py              # Fetch BCB SGS API
-│   ├── ibge_api.py             # Fetch IBGE SIDRA API
-│   └── load_to_motherduck.py   # Salva raw tables no MotherDuck
-├── dbt_project/
-│   ├── dbt_project.yml
-│   ├── profiles.yml            # Conexão dbt → MotherDuck
-│   └── models/
-│       ├── staging/            # Limpeza e padronização
-│       └── marts/              # Tabela analítica unificada
-├── dashboard/
-│   └── app.py                  # Streamlit + Plotly
-├── run_pipeline.py             # Orquestrador
-├── requirements.txt
-└── .env.example
+ingestion/            Reads the APIs and loads the raw tables
+dbt_project/models/   Staging views and the monthly table
+dashboard/app.py      Streamlit dashboard
+run_pipeline.py       Runs the ingestion and then dbt
+run_dbt_models.py     Runs the same models without dbt
+tests/                Data and SQL tests
 ```
 
-## Modelos dbt
+Public data from the [Central Bank of Brazil](https://www.bcb.gov.br) and [IBGE](https://www.ibge.gov.br).
 
-```
-raw.bcb_selic          ──┐
-raw.bcb_ipca           ──┤
-raw.bcb_cambio_usd     ──┤──► staging/* ──► marts.mart_economia_brasil
-raw.bcb_cdi            ──┤
-raw.ibge_desemprego    ──┘
-```
+## Author
 
-O mart final entrega uma tabela mensal com todos os indicadores unidos, incluindo IPCA acumulado 12 meses calculado via window function.
-
----
-
-*Dados abertos do [Banco Central do Brasil](https://www.bcb.gov.br) e [IBGE](https://www.ibge.gov.br).*
+Luis Guilherme Rampaso: [GitHub](https://github.com/LuisGuilhermeRampaso) · [LinkedIn](https://www.linkedin.com/in/luis-rampaso)
